@@ -4,13 +4,13 @@
 
 ## Prototype link
 
-_The public share URL from your build tool. No share URL? A screenshot of the working flow is fine, the prompt is what is assessed._
-
+[_The public share URL from your build tool. No share URL? A screenshot of the working flow is fine, the prompt is what is assessed._
+](https://claude.ai/artifact/EoWLxjth9E5pTCVbVyvEwL?sk=EtGkKdKPE1vvRQrS4f850A)
 _____
 
 ## What it demonstrates
 
-_The one flow this prototype proves._
+This demonstrates the ability to pull in Customer information that is available in salesforce to help us make decisions and understand impact of 
 
 _____
 
