@@ -10,7 +10,7 @@ _____
 
 ## What it demonstrates
 
-This demonstrates the ability to pull in Customer information that is available in salesforce to help us make decisions and understand impact of 
+This demonstrates the ability to pull in Customer information that is available in salesforce to help us make decisions and understand impact of the request across the entire roadmap.
 
 _____
 
