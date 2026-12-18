@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account scorecard</title>
+<meta name="claude:search" content="A prototype account scorecard for product managers. Pick a customer account to see its ARR, renewal, health, escalations and products, the product opportunities it wants, and what share of the ARR behind each opportunity it represents, with a plain-language read on whether its spend justifies the work. Log believed interest, copy a PII-free scorecard. Dark dashboard with share-of-ARR bars, sample Salesforce-style data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0D0F10;--p:#16191B;--p2:#1E2225;--ln:#2C3135;--ink:#fff;--sub:#CDD2D4;--mut:#9AA1A6;--fl:#C8FF00;--in:#5B5BFF;--in2:#A5A5FF;--red:#FF6B5E;--amb:#FFC24D;--grn:#5EE6A0;--trk:#262a2e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:600;font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.04em;margin:0 0 10px}
+h2{font-weight:600;font-size:clamp(22px,2.4vw,28px);line-height:1.15;letter-spacing:-.03em;margin:0 0 6px}
+h3{font-weight:600;font-size:17px;margin:0 0 8px;letter-spacing:-.01em}
+p{margin:0 0 10px;color:var(--sub);max-width:70ch}
+.note{font-size:13px;color:var(--mut)}
+header.band{background:linear-gradient(to bottom,#0D0F10 0%,#0D0F10 35%,#23237a 100%);padding-bottom:28px}
+.brand{font-size:14px;color:var(--sub);margin-bottom:22px}.brand b{color:var(--ink);font-weight:600}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.nav a{color:var(--ink);text-decoration:none;border:1px solid var(--ln);border-radius:999px;padding:0 16px;min-height:44px;display:inline-flex;align-items:center;background:#0D0F1099;flex:none}
+.nav a:hover{border-color:var(--sub)}
+.filters{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;align-items:end}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--sub)}
+select,input[type=text],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--p);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{width:100%;min-height:140px;font:13px/1.5 ui-monospace,Menlo,monospace}
+:focus-visible{outline:2px solid var(--fl);outline-offset:2px}
+button{font:inherit;font-weight:500;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ln);background:var(--p2);color:var(--ink);cursor:pointer}
+button.cta{background:var(--fl);color:#0D0F10;border-color:var(--fl)}
+button.sm{min-height:36px;padding:0 12px;font-size:13px}
+button.lnk{background:none;border:0;padding:0;min-height:0;color:var(--ink);text-align:left;font-weight:500;text-decoration:underline;text-decoration-color:var(--ln);text-underline-offset:3px}
+button.lnk:hover{text-decoration-color:var(--fl)}
+button:hover{border-color:var(--sub)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:16px;padding:clamp(16px,2vw,24px)}
+.weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px;margin:14px 0 6px}
+.w{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:14px;color:var(--sub)}
+.w i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.w i.hatch{background:repeating-linear-gradient(45deg,var(--in) 0 3px,transparent 3px 6px);outline:1px solid var(--in)}
+.w input{grid-column:1/-1;width:100%;accent-color:var(--fl);height:28px}
+.w output{color:var(--ink);font-variant-numeric:tabular-nums}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--sub);min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--fl);flex:none}
+.rank{display:grid;gap:6px;margin-top:10px}
+.row{display:grid;grid-template-columns:26px minmax(0,1fr) 54px;gap:10px;align-items:center;padding:10px;border-radius:12px;cursor:pointer;border:1px solid transparent}
+.row:hover{background:var(--p2)}
+.row.on{background:var(--p2);border-color:var(--fl)}
+.row .n{color:var(--mut);font-variant-numeric:tabular-nums;font-size:14px}
+.row .t{font-weight:500;font-size:15px;line-height:1.3}
+.row .s{font-size:13px;color:var(--mut)}
+.row .sc{font-weight:600;font-size:22px;text-align:right;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.row.on .sc{color:var(--fl)}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--trk);margin-top:6px}
+.bar span{display:block;height:100%}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.k{background:var(--p2);border-radius:12px;padding:12px}
+.k b{display:block;font-size:clamp(22px,2.6vw,30px);font-weight:600;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.k.hot b{color:var(--fl)}
+.k span{font-size:13px;color:var(--sub)}
+.mix{display:grid;gap:6px;margin-bottom:18px}
+.mx{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:13px;color:var(--sub)}
+.mx div{height:8px;background:var(--trk);border-radius:4px;overflow:hidden}.mx div span{display:block;height:100%;background:var(--in)}
+.mx em{font-style:normal;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--mut);text-align:left;font-size:13px;padding:8px;border-bottom:1px solid var(--ln)}
+td{padding:9px 8px;border-bottom:1px solid var(--ln);vertical-align:top;color:var(--sub)}
+td:first-child{color:var(--ink)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.belief td{background:#5B5BFF12}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--ln);color:var(--sub);white-space:nowrap}
+.tag.b{border-color:var(--fl);color:var(--fl)}
+.tag.h{border-style:dashed;border-color:var(--in2);color:var(--in2)}
+pre{background:#0a0c0d;border:1px solid var(--ln);border-radius:12px;padding:14px;font:13px/1.6 ui-monospace,Menlo,monospace;color:var(--sub);white-space:pre-wrap;overflow-wrap:anywhere;max-height:380px;overflow:auto;margin:10px 0 0}
+.bar2{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:22px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;margin-top:12px}
+@media(max-width:600px){.add{grid-template-columns:minmax(0,1fr)}}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:13px;color:var(--mut)}
+.sugg button{border-style:dashed;border-color:var(--in2)}
+.sc-band{background:#101214;border-block:1px solid var(--ln)}
+.sc-top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.verdict{font-size:clamp(18px,1.9vw,22px);line-height:1.35;color:var(--ink);letter-spacing:-.015em;margin:4px 0 18px;max-width:none}
+.verdict b{color:var(--fl);font-weight:600}
+.ar{display:grid;grid-template-columns:22px minmax(0,13em) minmax(0,1fr) 8.5em;gap:10px;align-items:center;padding:7px 0;font-size:14px;border-bottom:1px solid var(--ln)}
+@media(max-width:600px){.ar{grid-template-columns:22px minmax(0,1fr) 7em}.ar .tr{grid-column:2/-1;grid-row:2}}
+.ar .rn{color:var(--mut);font-variant-numeric:tabular-nums;font-size:13px}
+.ar .nm{color:var(--sub);line-height:1.3}
+.ar.mine .nm{color:var(--ink);font-weight:500}
+.ar .tr{height:14px;background:var(--trk);border-radius:4px;overflow:hidden;display:flex}
+.ar .tr span{height:100%}
+.ar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub);font-size:13px}
+.ar.mine .v{color:var(--ink)}
+.hb{background:repeating-linear-gradient(45deg,var(--fl) 0 4px,#0D0F10 4px 7px)}
+.gauge{height:10px;background:var(--trk);border-radius:5px;overflow:hidden;margin-top:8px}
+.gauge span{display:block;height:100%;background:var(--in)}
+.lower{background:var(--p)}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:560px){.two{grid-template-columns:minmax(0,1fr)}}
+details{border-top:1px solid var(--ln);padding-top:14px;margin-top:6px}
+summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+code{font:13px ui-monospace,Menlo,monospace;color:var(--in2);overflow-wrap:anywhere}
+.msg{font-size:13px;color:var(--fl);min-height:20px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar span,.ar .tr span{transition:width .25s ease}html{scroll-behavior:smooth}}
+html{scroll-padding-top:16px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <div class="brand"><b>Medallia</b> Product · prototype</div>
+    <div class="sc-top" style="margin:0">
+      <div><h1>Account scorecard</h1><p style="margin:0">Is this customer's spend enough to justify the work, against everything else customers are asking for?</p></div>
+      <label class="f" for="scA">Account<select id="scA"></select></label>
+    </div>
+    <div class="filters">
+      <label class="f" for="fSeg">Segment<select id="fSeg"></select></label>
+      <label class="f" for="fInd">Industry<select id="fInd"></select></label>
+      <label class="f" for="fReg">Region<select id="fReg"></select></label>
+      <label class="f" for="fWin">Renewal window<select id="fWin"><option value="90">Next 90 days</option><option value="180" selected>Next 180 days</option><option value="365">Next 12 months</option></select></label>
+    </div>
+    <p class="note" style="margin-top:14px">Sample data: fictional accounts shaped like Salesforce Account, Case and Opportunity records. Nothing here is a real customer.</p>
+  </div>
+</header>
+
+<section class="band" id="scorecard" aria-label="Scorecard">
+  <div class="wrap">
+    <p class="verdict" id="verdict"></p>
+    <div class="cols">
+      <div>
+        <div class="kpis" id="scK" style="margin-top:0"></div>
+        <div class="two" style="margin-bottom:16px">
+          <div><h3>Spend rank</h3><div id="scRank" class="note"></div><div class="gauge"><span id="scG"></span></div></div>
+          <div><h3>Products owned</h3><div id="scP"></div></div>
+        </div>
+        <h3>What this account wants</h3>
+        <div class="scroll"><table class="stack" id="scT"><thead><tr><th>Opportunity</th><th>Rank</th><th>Their share</th><th>Interest</th></tr></thead><tbody></tbody></table></div>
+        <h3 style="margin-top:18px">Add an opportunity you think they'd benefit from</h3>
+        <form class="add" id="addF">
+          <select id="addO" aria-label="Opportunity"></select>
+          <input type="text" id="addN" placeholder="Why you think so" aria-label="Why you think so" maxlength="140">
+          <button type="submit">Add</button>
+        </form>
+        <div class="sugg" id="sugg"></div>
+        <div class="bar2">
+          <h3 style="margin:0">Scorecard for a PRD or review</h3>
+          <button class="cta" id="scCopy" type="button">Copy scorecard</button>
+        </div>
+        <label class="chk" for="scNames"><input type="checkbox" id="scNames"> Name the account (only if you're authorised)</label>
+        <div class="msg" id="scMsg" aria-live="polite"></div>
+        <pre id="scPre"></pre>
+      </div>
+      <div>
+        <h3>Their slice of each opportunity</h3>
+        <p class="note">Bar length is the ARR behind each opportunity, in rank order. Green is this account's share; striped green is a belief you logged. Short green slices on long bars mean other customers carry that work.</p>
+        <div id="share"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band lower" id="method">
+  <div class="wrap cols">
+    <div>
+      <h2>Where each field would come from in Salesforce.</h2>
+      <p>Field names are assumptions until Sales Ops confirms them. The prototype needs only these columns, so a single saved report could feed it.</p>
+      <div class="scroll"><table class="stack" id="mapT"><thead><tr><th>Prototype field</th><th>Likely Salesforce source</th><th>Used for</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div>
+      <h2>How the ranks work.</h2>
+      <p>Opportunity ranks come from five factors, each scaled 0–1 against the strongest opportunity in the current filter: ARR influenced (30%), at-risk renewal ARR (30%), blocked pipeline (20%), accounts asking (10%) and blocker severity (10%). The total is divided by the square root of build weeks relative to the median, so small wins aren't buried.</p>
+      <p>At-risk ARR counts accounts renewing inside the chosen window whose health is amber or red. An account you believe would benefit counts at half weight for ARR, risk and reach, and never for pipeline or blockers. Beliefs are saved in this browser only, and the copied scorecard marks them as unvalidated.</p>
+      <details>
+        <summary>Paste your own data</summary>
+        <p class="note">CSV with a header row: <code>account,industry,tier,region,arr_k,renewal,health,feature,source,urgency,opp_k,summary</code>. One row per request. Urgency 1–3 (3 = blocker), health green/amber/red, renewal as YYYY-MM-DD. Optional columns: <code>effort_weeks</code>, <code>products</code> (separated by semicolons), <code>escalations</code>. A source of <code>PM belief</code> is treated as a belief. Include every account you want to score, not just the ones asking. Data stays in this browser tab.</p>
+        <textarea id="csv" spellcheck="false" aria-label="CSV data"></textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+          <button class="cta" id="load" type="button">Load data</button>
+          <button id="sample" type="button">Fill with sample CSV</button>
+          <button id="reset" type="button">Reset to sample</button>
+        </div>
+        <div class="msg" id="csvMsg" aria-live="polite"></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const PR={E:'Experience Cloud',T:'Text analytics',C:'Contact center',D:'Digital',M:'Employee experience'};
+const A0=[
+[1,'Northwind Grocers','Retail','Enterprise','NA',1850,'2027-03-31','red','ETD',3],
+[2,'Harbor & Pine Hotels','Hospitality','Enterprise','EMEA',1420,'2027-05-15','amber','ED',1],
+[3,'Bluecrest Health System','Healthcare','Enterprise','NA',2300,'2027-09-30','green','ETM',0],
+[4,'Lumen Mobile','Telecom','Enterprise','APAC',2650,'2027-02-28','amber','ETCD',2],
+[5,'Corvid Insurance Group','Financial services','Enterprise','NA',1980,'2027-06-30','green','ETC',1],
+[6,'Alder Bank','Financial services','Enterprise','EMEA',1600,'2027-04-30','red','ECM',4],
+[7,'Saltmarsh Outfitters','Retail','Mid-market','NA',420,'2027-01-31','amber','E',1],
+[8,'Kestrel Airlines','Travel','Enterprise','EMEA',2100,'2027-11-30','green','ETCD',0],
+[9,'Brightway Auto','Automotive','Enterprise','NA',1250,'2027-08-31','green','ED',0],
+[10,'Quill Pharmacy','Healthcare','Mid-market','NA',380,'2027-03-15','red','E',2],
+[11,'Meridian Utilities','Utilities','Enterprise','NA',960,'2027-12-31','green','EC',0],
+[12,'Tessellate Software','Technology','Mid-market','EMEA',310,'2027-02-15','green','ED',0],
+[13,'Orchard Lane Foods','Retail','Mid-market','APAC',290,'2027-05-31','amber','E',1],
+[14,'Fennel Clinics','Healthcare','Mid-market','EMEA',340,'2027-07-31','green','E',0],
+[15,'Granite State Credit Union','Financial services','Mid-market','NA',260,'2027-04-15','amber','E',1],
+[16,'Vantage Rail','Travel','Enterprise','EMEA',1150,'2027-10-31','amber','ET',1],
+[17,'Copperline Telecom','Telecom','Mid-market','NA',470,'2027-01-15','red','EC',3],
+[18,'Silverleaf Resorts','Hospitality','Mid-market','NA',330,'2027-06-15','green','E',0],
+[19,'Pinnacle Wireless','Telecom','Enterprise','NA',1780,'2027-05-31','green','ETC',0],
+[20,'Atlas Home Improvement','Retail','Enterprise','NA',1530,'2027-07-31','amber','ETD',1],
+[21,'Riverside Medical Group','Healthcare','Enterprise','NA',1390,'2027-04-30','amber','EM',2],
+[22,'Nimbus Cloud Services','Technology','Enterprise','APAC',880,'2027-09-15','green','EDT',0],
+[23,'Juniper Public Transit','Public sector','Mid-market','NA',220,'2027-08-15','green','E',0],
+[24,'Oakmont Wealth','Financial services','Mid-market','EMEA',450,'2027-03-31','amber','E',1]];
+const F0={
+'Role-based dashboard permissions':['Admin and security',6],
+'Service Cloud case sync':['Integrations',8],
+'Real-time alert routing to Teams and Slack':['Alerts and action',4],
+'Custom topics in text analytics':['Text analytics',10],
+'Audit log export for regulated industries':['Admin and security',5],
+'Survey fatigue throttling':['Survey programs',3],
+'Bulk survey translation':['Survey programs',7],
+'Weekly executive digest email':['Reporting',2]};
+const fn=Object.keys(F0);
+const R0=[
+[1,0,'Case',3,0,'Store managers see data across regions; needs region-scoped access before renewal'],
+[1,2,'QBR',2,0,'Wants detractor alerts sent to store leads in Teams'],
+[1,5,'CSM note',2,0,'Customers surveyed after every purchase; response rate falling'],
+[2,6,'Opportunity',3,380,'Expansion to 9 new EMEA markets blocked on translation turnaround'],
+[2,0,'Idea portal',1,0,'Property GMs should only see their own hotel'],
+[3,4,'Opportunity',3,520,'Compliance review requires exportable audit trail before adding 4 hospitals'],
+[3,1,'CSM note',2,0,'Patient experience team double-enters complaints into cases'],
+[4,1,'Case',3,0,'Contact-centre agents cannot see survey context on cases'],
+[4,3,'QBR',2,0,'Default topics miss network outage language'],
+[4,2,'Opportunity',2,240,'Real-time alerts are part of the contact-centre expansion'],
+[5,1,'Opportunity',3,610,'Claims expansion is contingent on case sync'],
+[5,0,'Case',2,0,'Adjusters can see feedback outside their own book'],
+[6,0,'Case',3,0,'Internal audit flagged over-broad dashboard access'],
+[6,4,'Case',3,0,'Regulator asked for access logs; manual export took 3 weeks'],
+[6,7,'QBR',1,0,'Board wants a weekly CX summary'],
+[7,5,'Case',2,0,'Loyalty members complaining about survey volume'],
+[7,7,'Idea portal',1,0,'Owner wants a Monday summary email'],
+[8,6,'QBR',2,0,'Surveys run in 14 languages; translation backlog growing'],
+[8,3,'Opportunity',2,300,'Wants crew-specific topics for cabin feedback'],
+[9,1,'Idea portal',1,0,'Dealer service teams work in Service Cloud'],
+[9,2,'CSM note',2,0,'Dealers want instant alerts on service complaints'],
+[10,4,'Case',3,0,'State pharmacy board audit next quarter'],
+[10,5,'CSM note',1,0,'Refill surveys sent too often'],
+[11,7,'QBR',1,0,'Exec team wants a digest'],
+[11,3,'Idea portal',1,0,'Outage and billing topics need tuning'],
+[12,2,'Idea portal',2,0,'Wants alerts routed to Slack'],
+[13,6,'Case',2,0,'Bahasa and Thai surveys delayed by translation'],
+[14,4,'Opportunity',2,120,'Needs audit trail for clinical governance and GDPR'],
+[15,0,'Case',2,0,'Branch staff see member comments from other branches'],
+[15,5,'Idea portal',1,0,'Members surveyed after every transaction'],
+[16,6,'Opportunity',2,210,'Cross-border routes need 6 languages'],
+[16,2,'QBR',2,0,'Station managers want delay complaints in Teams'],
+[17,1,'Case',3,0,'Churn risk: support says survey data is siloed from cases'],
+[17,2,'Case',2,0,'Outage alerts arrive hours late by email'],
+[18,5,'Idea portal',1,0,'Guests get post-stay and post-dining surveys the same day'],
+[19,1,'Opportunity',3,450,'Retail and care expansion requires case sync'],
+[19,3,'CSM note',2,0,'Wants custom topics for device and plan feedback'],
+[20,0,'Case',2,0,'Pro desk staff can see all store data'],
+[20,2,'Opportunity',2,280,'Pro desk alerting is in expansion scope'],
+[20,7,'QBR',1,0,'Regional VPs want a weekly digest'],
+[21,4,'Case',3,0,'Compliance needs audit export before renewal'],
+[21,0,'CSM note',2,0,'Physicians should see only their own patient feedback'],
+[22,3,'Opportunity',2,190,'Product feedback topics for their SaaS console'],
+[23,7,'Idea portal',1,0,'Board summary for public meetings'],
+[24,0,'Case',2,0,'Advisers can see other advisers\' clients'],
+[24,4,'QBR',2,0,'Record-keeping review by financial regulator']];
+const B0=[
+['Meridian Utilities',fn[2],'Outage feedback spikes; alerts would cut response time'],
+['Bluecrest Health System',fn[0],'Multi-hospital rollout will need site-level access'],
+['Kestrel Airlines',fn[1],'Customer care already runs on Service Cloud'],
+['Pinnacle Wireless',fn[2],'Same network-outage pattern as Lumen Mobile'],
+['Tessellate Software',fn[3],'Product team keeps asking for feature-level topics']];
+
+const W=[{k:'arr',v:30},{k:'risk',v:30},{k:'pipe',v:20},{k:'reach',v:10},{k:'urg',v:10}];
+const BW=.5;
+const HC={green:'var(--grn)',amber:'var(--amb)',red:'var(--red)'};
+const UL=['PM belief','Nice to have','Important','Blocker'];
+const MAP=[
+['Account, industry, region','Account.Name, Account.Industry, Account.BillingCountry / Region__c','Filters, scorecard'],
+['Tier','Account.Segment__c or Type','Segment filter'],
+['ARR','Account.ARR__c or sum of active Contract values','Spend rank, share of each opportunity'],
+['Renewal date','Renewal Opportunity.CloseDate or Contract.EndDate','Renewal countdown, at-risk ARR'],
+['Health','Account.Health_Score__c (or CS platform sync)','At-risk ARR'],
+['Products owned','Asset or Contract line items by product family','Scorecard'],
+['Open escalations','Case where Priority = High and Status is open','Scorecard'],
+['Feature, summary','Product Feedback / Feature_Request__c, or Case with Type = Feature request','What this account wants'],
+['Source, urgency','Record type, plus Case.Priority or Feature_Request__c.Impact__c','Interest tag, ranking'],
+['Blocked pipeline','Opportunity.Amount where Next step or loss reason cites the feature','Expansion pipeline, ranking'],
+['PM belief','Not in Salesforce today: this page, or a Feature_Request__c with Source = PM hypothesis','Believed interest']];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=k=>!k?'$0':k>=1000?'$'+(k/1000).toFixed(k>=10000?0:1)+'M':'$'+Math.round(k)+'K';
+const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmtD=d=>d.toLocaleDateString(undefined,{month:'short',year:'numeric'});
+const days=s=>Math.round((pd(s)-today)/864e5);
+const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+
+let D,scSel,beliefs,C;
+try{beliefs=JSON.parse(localStorage.getItem('ce-proto-beliefs')||'null')}catch(e){}
+if(!Array.isArray(beliefs))beliefs=B0.map(b=>({acct:b[0],f:b[1],note:b[2]}));
+const saveB=()=>{try{localStorage.setItem('ce-proto-beliefs',JSON.stringify(beliefs))}catch(e){}};
+try{scSel=+localStorage.getItem('ce-proto-acct')||null}catch(e){}
+
+function sampleData(){
+  const accts=A0.map(a=>({id:a[0],name:a[1],ind:a[2],tier:a[3],reg:a[4],arr:a[5],ren:a[6],hl:a[7],prod:[...a[8]].map(c=>PR[c]),esc:a[9]}));
+  const feats=fn.map(n=>({name:n,area:F0[n][0],eff:F0[n][1]}));
+  const reqs=R0.map(r=>({a:r[0],f:fn[r[1]],src:r[2],urg:r[3],opp:r[4],sum:r[5]}));
+  return{accts,feats,reqs};
+}
+D=sampleData();
+
+function opts(id,vals,label){$(id).innerHTML=['<option value="">All '+label+'</option>'].concat(vals.map(v=>'<option>'+esc(v)+'</option>')).join('')}
+function fillFilters(){
+  const u=k=>[...new Set(D.accts.map(a=>a[k]))].sort();
+  opts('fSeg',u('tier'),'segments');opts('fInd',u('ind'),'industries');opts('fReg',u('reg'),'regions');
+}
+$('mapT').tBodies[0].innerHTML=MAP.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('');
+
+function compute(){
+  const fs=$('fSeg').value,fi=$('fInd').value,fr=$('fReg').value,win=+$('fWin').value;
+  const lim=new Date(today);lim.setDate(lim.getDate()+win);
+  const am=new Map(D.accts.map(a=>[a.id,a]));const byName=new Map(D.accts.map(a=>[a.name,a]));
+  const ok=a=>a&&(!fs||a.tier===fs)&&(!fi||a.ind===fi)&&(!fr||a.reg===fr);
+  const isRisky=a=>{const d=pd(a.ren);return d>=today&&d<=lim&&a.hl!=='green'};
+  const rows=D.feats.map(f=>{
+    const rq=D.reqs.filter(r=>r.f===f.name&&ok(am.get(r.a)));
+    const logged=new Set(rq.map(r=>r.a));
+    const bl=beliefs.filter(b=>b.f===f.name).map(b=>({b,a:byName.get(b.acct)})).filter(x=>ok(x.a)&&!logged.has(x.a.id));
+    const wt=new Map();logged.forEach(id=>wt.set(id,1));bl.forEach(x=>wt.set(x.a.id,BW));
+    let arr=0,risk=0,reach=0;wt.forEach((w,id)=>{const a=am.get(id);arr+=a.arr*w;reach+=w;if(isRisky(a))risk+=a.arr*w});
+    return{f,rq,bl,wt,arr,risk,reach,
+      pipe:rq.reduce((s,r)=>s+(r.opp||0),0),
+      urg:rq.reduce((s,r)=>s+(r.urg===3?3:r.urg===2?1:0),0)};
+  }).filter(r=>r.rq.length||r.bl.length);
+  const mx={};W.forEach(w=>mx[w.k]=Math.max(1e-9,...rows.map(r=>r[w.k])));
+  const effs=rows.map(r=>r.f.eff).sort((a,b)=>a-b);const med=effs[Math.floor(effs.length/2)]||1;
+  rows.forEach(r=>{r.val=W.reduce((s,w)=>s+w.v*r[w.k]/mx[w.k],0)/100*Math.sqrt(med/r.f.eff)});
+  rows.sort((a,b)=>b.val-a.val);rows.forEach((r,i)=>r.rank=i+1);
+  return{rows,win,ok,isRisky,am};
+}
+
+function who(a){return `${a.tier} ${a.ind.toLowerCase()} account, ${money(a.arr)} ARR`}
+
+function render(){
+  C=compute();const{rows,ok,isRisky,am,win}=C;
+  const pool=D.accts.filter(ok).sort((a,b)=>b.arr-a.arr);
+  if(!pool.length){$('verdict').textContent='No accounts match these filters.';$('scA').innerHTML='';return}
+  if(!scSel||!pool.find(a=>a.id===scSel))scSel=(pool.find(a=>a.name==='Harbor & Pine Hotels')||pool[0]).id;
+  try{localStorage.setItem('ce-proto-acct',scSel)}catch(e){}
+  $('scA').innerHTML=pool.map(a=>`<option value="${a.id}"${a.id===scSel?' selected':''}>${esc(a.name)} · ${money(a.arr)}</option>`).join('');
+  const a=am.get(scSel);
+  const all=pool.map(x=>x.arr);
+  const pos=all.indexOf(a.arr)+1,pct=Math.round(100*(all.length-pos)/Math.max(1,all.length-1));
+  const median=all[Math.floor(all.length/2)];
+  const dr=days(a.ren);
+  const pipe=D.reqs.filter(r=>r.a===a.id).reduce((s,r)=>s+(r.opp||0),0);
+  $('scK').innerHTML=[
+    ['ARR',money(a.arr),1],
+    [dr>=0?'Renews '+fmtD(pd(a.ren)):'Renewal date passed',dr>=0?dr+' days':'—'],
+    ['Open escalations',a.esc??'—'],
+    ['Expansion pipeline',money(pipe)]].map(k=>`<div class="k${k[2]?' hot':''}"><b>${esc(k[1])}</b><span>${esc(k[0])}</span></div>`).join('');
+  $('scRank').innerHTML=`${ord(pos)} of ${all.length} by ARR · ${(a.arr/median).toFixed(1)}× the median account · health <span class="dot" style="background:${HC[a.hl]||'var(--mut)'};margin-left:4px"></span>${esc(a.hl)}${isRisky(a)?', renewal at risk':''}`;
+  $('scG').style.width=pct+'%';
+  $('scP').innerHTML=(a.prod&&a.prod.length?a.prod:['Not provided']).map(p=>`<span class="tag" style="margin:0 4px 4px 0">${esc(p)}</span>`).join('');
+
+  const mine=rows.map(r=>{const w=r.wt.get(a.id);if(w===undefined)return null;
+    const q=r.rq.filter(x=>x.a===a.id).sort((x,y)=>y.urg-x.urg)[0];
+    return{r,logged:!!q,w,share:a.arr*w/(r.arr||1),q}}).filter(Boolean);
+  $('scT').tBodies[0].innerHTML=mine.length?mine.map(m=>`<tr><td>${esc(m.r.f.name)}<div class="note">${m.logged?esc(m.q.sum):esc((m.r.bl.find(x=>x.a.id===a.id).b.note)||'No note')}</div></td>
+    <td class="num">${m.r.rank} of ${rows.length}</td><td class="num">${Math.round(100*m.share)}% of ${money(m.r.arr)}</td>
+    <td>${m.logged?`<span class="tag${m.q.urg===3?' b':''}">${UL[m.q.urg]}</span>`:`<span class="tag h">PM belief</span> <button type="button" class="sm" data-rm="${esc(m.r.f.name)}">Remove</button>`}</td></tr>`).join('')
+    :'<tr><td colspan="4">No logged or believed interest yet. Add one below.</td></tr>';
+
+  const linked=new Set(mine.map(m=>m.r.f.name));
+  const free=D.feats.filter(f=>!linked.has(f.name));
+  $('addO').innerHTML=free.map(f=>`<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('');
+  $('addF').hidden=!free.length;
+  const peers=rows.filter(r=>!linked.has(r.f.name)&&r.rq.some(q=>{const x=am.get(q.a);return x.id!==a.id&&x.ind===a.ind}));
+  $('sugg').innerHTML=peers.length?`<span>${esc(a.ind)} peers are asking for:</span>`+peers.slice(0,3).map(r=>`<button type="button" class="sm" data-sg="${esc(r.f.name)}">+ ${esc(r.f.name)}</button>`).join(''):'';
+
+  const maxA=Math.max(1,...rows.map(r=>r.arr));
+  $('share').innerHTML=rows.map(r=>{const m=mine.find(x=>x.r===r);const sw=m?100*a.arr*m.w/maxA:0;const rest=100*r.arr/maxA-sw;
+    return`<div class="ar${m?' mine':''}"><span class="rn">${r.rank}</span><span class="nm">${esc(r.f.name)}</span>
+    <div class="tr"><span class="${m&&!m.logged?'hb':''}" style="width:${sw.toFixed(2)}%;${m&&m.logged?'background:var(--fl)':''}"></span><span style="width:${Math.max(0,rest).toFixed(2)}%;background:${m?'var(--in)':'#3a4046'}"></span></div>
+    <span class="v">${m?money(a.arr*m.w)+' of ':''}${money(r.arr)}</span></div>`}).join('');
+
+  $('verdict').innerHTML=verdict(a,mine,rows,median,true);
+  $('scPre').textContent=scText(a,mine,rows,pos,all.length,median,dr,pipe,win);
+}
+
+function verdict(a,mine,rows,median,html){
+  const B=s=>html?'<b>'+esc(s)+'</b>':s,E=s=>html?esc(s):s;
+  const nm=E($('scNames').checked||html?a.name:'This '+a.tier.toLowerCase()+' '+a.ind.toLowerCase()+' account');
+  if(!mine.length)return `${nm} is worth ${B(money(a.arr))} ARR but isn't linked to any opportunity yet.`;
+  const best=mine[0];
+  const above=rows.filter(r=>r.rank<best.r.rank);
+  let s=`${nm} is worth ${B(money(a.arr))} ARR (${(a.arr/median).toFixed(1)}× the median account). Its strongest ${best.logged?'ask':'believed fit'}, ${E(best.r.f.name)}, ranks ${best.r.rank} of ${rows.length}, and this account is ${B(Math.round(100*best.share)+'%')} of the ARR behind it.`;
+  if(above.length){
+    const ids=new Set();above.forEach(r=>r.wt.forEach((w,id)=>{if(w===1)ids.add(id)}));ids.delete(a.id);
+    const tot=[...ids].reduce((t,id)=>t+C.am.get(id).arr,0);
+    const avg=ids.size?tot/ids.size:0;
+    s+=` ${above.length===1?'The opportunity ranked above it draws':'The '+above.length+' opportunities ranked above it draw'} on ${plural(ids.size,'other account')} worth ${B(money(tot))}, averaging ${money(avg)} each${avg&&a.arr?` (${(avg/a.arr).toFixed(1)}× this account)`:''}.`;
+  }else s+=' Nothing ranks above it.';
+  s+=best.share<.2?' Other customers carry most of the case for this work, so that work doesn\'t hinge on this account.':best.share>.5?' The case for that work rests mostly on this one account.':'';
+  const blk=mine.find(m=>m!==best&&m.logged&&m.q.urg===3);
+  if(blk)s+=` Its blocker, ${E(blk.r.f.name)}, ranks ${blk.r.rank} of ${rows.length}, where this account is ${B(Math.round(100*blk.share)+'%')} of the ARR.`;
+  return s;
+}
+
+function scText(a,mine,rows,pos,n,median,dr,pipe,win){
+  const names=$('scNames').checked;
+  return[`## Account scorecard: ${names?a.name:who(a)}`,
+`_Source: Salesforce, pulled ${today.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})}. Prototype sample data._`,``,
+`- ARR ${money(a.arr)}, ${ord(pos)} of ${n} accounts in scope, ${(a.arr/median).toFixed(1)}× the median.`,
+`- ${a.tier}, ${a.ind}, ${a.reg}. Health ${a.hl}; ${dr>=0?'renews in '+dr+' days':'renewal date has passed'}${C.isRisky(a)?' (at risk inside the '+win+'-day window)':''}.`,
+`- Open escalations: ${a.esc??'not provided'}. Expansion pipeline tied to feature asks: ${money(pipe)}.`,
+`- Products: ${(a.prod||[]).join(', ')||'not provided'}.`,``,
+`### Opportunities this account cares about`,
+...(mine.length?mine.map(m=>`- ${m.r.f.name}: rank ${m.r.rank} of ${rows.length}, ${Math.round(100*m.share)}% of ${money(m.r.arr)} ARR behind it (${m.logged?UL[m.q.urg].toLowerCase()+', logged':'PM belief, unvalidated'})`):['- None linked yet.']),``,
+`### Read`,`- ${verdict(a,mine,rows,median,false)}`,``,
+`_AI-assembled from CRM data. Verify against Salesforce and review before sharing._`].join('\n');
+}
+
+function parseCSV(t){
+  const out=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===','){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))out.push(row);row=[]}
+    else f+=c}
+  row.push(f);if(row.some(x=>x.trim()))out.push(row);return out;
+}
+function toCSV(){
+  const am=new Map(D.accts.map(a=>[a.id,a]));const fm=new Map(D.feats.map(f=>[f.name,f]));
+  const q=v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
+  return['account,industry,tier,region,arr_k,renewal,health,feature,source,urgency,opp_k,summary,effort_weeks,products,escalations']
+    .concat(D.reqs.map(r=>{const a=am.get(r.a);return[a.name,a.ind,a.tier,a.reg,a.arr,a.ren,a.hl,r.f,r.src,r.urg,r.opp,r.sum,fm.get(r.f).eff,(a.prod||[]).join(';'),a.esc??''].map(q).join(',')})).join('\n');
+}
+function loadCSV(){
+  const rows=parseCSV($('csv').value);
+  if(rows.length<2)throw new Error('Add a header row and at least one data row.');
+  const h=rows[0].map(s=>s.trim().toLowerCase());
+  const need=['account','industry','tier','region','arr_k','renewal','health','feature','source','urgency','opp_k','summary'];
+  const miss=need.filter(k=>!h.includes(k));if(miss.length)throw new Error('Missing columns: '+miss.join(', '));
+  const ix=k=>h.indexOf(k);const accts=new Map(),feats=new Map(),reqs=[],bl=[];
+  rows.slice(1).forEach((r,n)=>{
+    const g=k=>ix(k)>-1?(r[ix(k)]||'').trim():'';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(g('renewal')))throw new Error(`Row ${n+2}: renewal must be YYYY-MM-DD.`);
+    const nm=g('account');
+    if(!accts.has(nm))accts.set(nm,{id:accts.size+1,name:nm,ind:g('industry'),tier:g('tier'),reg:g('region'),arr:+g('arr_k')||0,ren:g('renewal'),hl:g('health').toLowerCase(),prod:g('products')?g('products').split(';').map(s=>s.trim()).filter(Boolean):[],esc:g('escalations')===''?null:+g('escalations')});
+    const fe=g('feature');
+    if(fe&&!feats.has(fe))feats.set(fe,{name:fe,area:'Imported',eff:+g('effort_weeks')>0?+g('effort_weeks'):5});
+    if(!fe)return;
+    if(g('source').toLowerCase()==='pm belief')bl.push({acct:nm,f:fe,note:g('summary')});
+    else reqs.push({a:accts.get(nm).id,f:fe,src:g('source'),urg:Math.min(3,Math.max(1,+g('urgency')||1)),opp:+g('opp_k')||0,sum:g('summary')});
+  });
+  D={accts:[...accts.values()],feats:[...feats.values()],reqs};
+  if(bl.length){beliefs=bl;saveB()}
+  return rows.length-1;
+}
+
+function addBelief(f,note){if(!f)return;const a=C.am.get(scSel);beliefs.push({acct:a.name,f,note:note||''});saveB();$('addN').value='';render()}
+$('addF').addEventListener('submit',e=>{e.preventDefault();addBelief($('addO').value,$('addN').value.trim())});
+$('scorecard').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.rm){const nm=C.am.get(scSel).name;beliefs=beliefs.filter(b=>!(b.acct===nm&&b.f===t.dataset.rm));saveB();render()}
+  if(t.dataset.sg)addBelief(t.dataset.sg,`${C.am.get(scSel).ind} peers are asking for it`)});
+$('scA').addEventListener('change',e=>{scSel=+e.target.value;render()});
+['fSeg','fInd','fReg','fWin','scNames'].forEach(id=>$(id).addEventListener('change',render));
+$('scCopy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText($('scPre').textContent);$('scMsg').textContent='Copied. Check the numbers against Salesforce before sharing.'}
+  catch(e){const s=getSelection(),rg=document.createRange();rg.selectNodeContents($('scPre'));s.removeAllRanges();s.addRange(rg);$('scMsg').textContent='Copy was blocked here. The text is selected; press Ctrl+C or ⌘C.'}
+});
+$('sample').addEventListener('click',()=>{$('csv').value=toCSV();$('csvMsg').textContent='Sample CSV filled in. Edit or replace it, then load.'});
+$('load').addEventListener('click',()=>{try{const n=loadCSV();scSel=null;fillFilters();render();$('csvMsg').textContent=`Loaded ${n} rows.`}catch(e){$('csvMsg').textContent=e.message}});
+$('reset').addEventListener('click',()=>{D=sampleData();beliefs=B0.map(b=>({acct:b[0],f:b[1],note:b[2]}));saveB();scSel=null;fillFilters();render();$('csvMsg').textContent='Back to sample data and sample beliefs.'});
+
+fillFilters();render();
+}
+</script>
+</body>
+</html>
